@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../services/ffmpeg_service.dart';
+import '../services/audio_preview.dart';
 import '../services/media_import_service.dart';
 import '../services/export_destination_service.dart';
 
@@ -222,8 +223,7 @@ class _AudioPanelScreenState extends State<AudioPanelScreen> {
 
       await _player.stop();
 
-      final loadedDuration = await _player.setFilePath(destination.path);
-      final duration = loadedDuration ?? _player.duration ?? Duration.zero;
+      final duration = await loadAudioPreview(_player, destination.path) ?? Duration.zero;
       final totalMs = duration.inMilliseconds > 0
           ? duration.inMilliseconds.toDouble()
           : 1000.0;
@@ -346,8 +346,7 @@ class _AudioPanelScreenState extends State<AudioPanelScreen> {
       final savedFile = result;
 
       await _player.stop();
-      final loadedDuration = await _player.setFilePath(savedFile.path);
-      final duration = loadedDuration ?? _player.duration ?? Duration.zero;
+      final duration = await loadAudioPreview(_player, savedFile.path) ?? Duration.zero;
       final totalMs = duration.inMilliseconds > 0
           ? duration.inMilliseconds.toDouble()
           : 1000.0;
@@ -559,8 +558,7 @@ class _AudioPanelScreenState extends State<AudioPanelScreen> {
       }
 
       await _player.stop();
-      final loadedDuration = await _player.setFilePath(file.path);
-      final duration = loadedDuration ?? _player.duration ?? _recordingClock.elapsed;
+      final duration = await loadAudioPreview(_player, file.path) ?? _recordingClock.elapsed;
       final totalMs = duration.inMilliseconds > 0
           ? duration.inMilliseconds.toDouble()
           : 1000.0;

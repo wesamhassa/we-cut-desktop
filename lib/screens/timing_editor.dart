@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/transcription_service.dart';
+import '../services/audio_preview.dart';
 import '../services/waveform_service.dart';
 
 class TimingEditor extends StatefulWidget {
@@ -64,10 +65,9 @@ class _TimingEditorState extends State<TimingEditor> {
     setState(() { _loadingAudio = true; _ready = false; _audioError = null; _loop = null; _peaks = const []; _waveLoading = false; });
     try {
       await _player.stop();
-      await _player.setFilePath(path);
+      final duration = await loadAudioPreview(_player, path);
       if (mounted) {
         setState(() => _ready = true);
-        final duration = _player.duration;
         if (duration != null) unawaited(_loadWave(path, duration));
       }
     } catch (_) {

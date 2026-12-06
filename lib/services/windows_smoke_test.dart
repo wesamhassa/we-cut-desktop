@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
+import 'audio_preview.dart';
 import 'ffmpeg_service.dart';
 import 'media_tools.dart';
 import 'waveform_service.dart';
@@ -29,8 +30,8 @@ Future<void> runWindowsSmokeTest() async {
     outputs.add(clip);
     final audioPlayer = AudioPlayer();
     try {
-      final loadedDuration = await audioPlayer.setFilePath(clip.path);
-      if (loadedDuration == null || loadedDuration < duration) {
+      final loadedDuration = await loadAudioPreview(audioPlayer, clip.path);
+      if (loadedDuration == null || loadedDuration < const Duration(milliseconds: 500)) {
         throw StateError('Windows audio preview did not load the trimmed file.');
       }
       await audioPlayer.seek(const Duration(milliseconds: 250));

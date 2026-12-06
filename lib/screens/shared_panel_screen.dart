@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../services/ffmpeg_service.dart';
+import '../services/audio_preview.dart';
 import '../services/media_import_service.dart';
 import '../services/export_destination_service.dart';
 
@@ -254,7 +255,7 @@ class _SharedPanelScreenState extends State<SharedPanelScreen> {
   Future<void> _previewAudio(File file) async {
     final player = AudioPlayer();
     try {
-      await player.setFilePath(file.path);
+      await loadAudioPreview(player, file.path);
       if (!mounted) return;
       await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
         title: const Text('معاينة الصوت'),
@@ -305,7 +306,7 @@ class _SharedPanelScreenState extends State<SharedPanelScreen> {
         finally { await controller.dispose(); }
       } else {
         final player = AudioPlayer();
-        try { duration = await player.setFilePath(file.path); }
+        try { duration = await loadAudioPreview(player, file.path); }
         finally { await player.dispose(); }
       }
       if (!mounted) return;
