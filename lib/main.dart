@@ -11,11 +11,10 @@ void main(List<String> args) {
   if (args.length == 1 && args.single == '--smoke-test') {
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
-      exit(1);
+      _failSmokeTest(details.exception, details.stack);
     };
     PlatformDispatcher.instance.onError = (error, stack) {
-      stderr.writeln('$error\n$stack');
-      exit(1);
+      _failSmokeTest(error, stack);
     };
     runApp(const WeCutApp(onFirstFrame: _completeSmokeTest));
     return;
@@ -24,8 +23,23 @@ void main(List<String> args) {
 }
 
 void _completeSmokeTest() async {
-  await runWindowsSmokeTest().timeout(const Duration(seconds: 90));
+  try {
+    await runWindowsSmokeTest().timeout(const Duration(seconds: 90));
+  } catch (error, stack) {
+    _failSmokeTest(error, stack);
+  }
   exit(0);
+}
+
+Never _failSmokeTest(Object error, StackTrace? stack) {
+  final failure = '$error\n${stack ?? ''}';
+  final log = Platform.environment['WE_CUT_SMOKE_LOG'];
+  if (log != null) {
+    File(log).writeAsStringSync(failure, flush: true);
+  } else {
+    stderr.writeln(failure);
+  }
+  exit(1);
 }
 
 class WeCutApp extends StatelessWidget {

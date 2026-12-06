@@ -2,11 +2,16 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'media_tools.dart';
 
 class FFmpegService {
+  static const _subtitleFonts = {
+    'Noto Naskh Arabic': 'NotoNaskhArabic.ttf',
+    'Roboto': 'Roboto.ttf',
+  };
   static const List<String> _audioExtensions = [
     'mp3',
     'm4a',
@@ -482,7 +487,7 @@ class FFmpegService {
   }) async {
     await _validateInputFile(input);
     await _validateInputFile(subtitlePath);
-    if (!['Noto Naskh Arabic', 'Roboto'].contains(font) ||
+    if (!_subtitleFonts.containsKey(font) ||
         !['white', 'yellow', 'cyan'].contains(color) ||
         ![2, 5, 8].contains(alignment) || fontSize < 12 || fontSize > 48) {
       throw const FormatException('Invalid subtitle style');
@@ -496,9 +501,15 @@ class FFmpegService {
     final temporary = await Directory.systemTemp.createTemp('wecut_sub_');
     try {
       await File(p.join(temporary.path, 'captions.srt')).writeAsString(text, flush: true);
+      for (final fileName in _subtitleFonts.values) {
+        final data = await rootBundle.load('assets/fonts/$fileName');
+        await File(p.join(temporary.path, fileName)).writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+      }
       final primary = {'white':'&H00FFFFFF','yellow':'&H0000FFFF','cyan':'&H00FFFF00'}[color]!;
       final style = 'FontName=$font,FontSize=$fontSize,PrimaryColour=$primary,OutlineColour=&H00000000,Outline=2,Shadow=1,Alignment=$alignment,MarginV=20';
-      final filter = "subtitles=filename=captions.srt:force_style='$style'";
+      final filter = "subtitles=filename=captions.srt:fontsdir=.:force_style='$style'";
       final out = await _buildOutputPath(preview ? 'subtitle_preview' : 'subtitled_video', 'mp4', folder: preview ? 'preview' : 'exports');
       final cmd = '-y -i "${p.absolute(input)}" ${preview ? "-t 10 " : ""}-vf "$filter" '
           '-map 0:v:0 -map 0:a? -c:v libx264 -preset veryfast -crf 23 '

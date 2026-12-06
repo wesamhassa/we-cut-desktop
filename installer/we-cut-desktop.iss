@@ -2,7 +2,7 @@
   #define BuildDir "..\build\windows\x64\runner\Release"
 #endif
 #ifndef AppVersion
-  #define AppVersion "3.0.0"
+  #define AppVersion "3.0.1"
 #endif
 #define AppExe "we_cut.exe"
 #define MediaArchive "ffmpeg-n8.1.4-3-gdda796fddf-win64-gpl-8.1.zip"
@@ -13,6 +13,7 @@
 AppId={{C38556AF-2C09-4694-8FB3-F59F9085AA57}
 AppName=WE CUT Desktop
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}
 AppPublisher=WE CUT
 AppPublisherURL=https://github.com/wesamhassa/we-cut-desktop
 DefaultDirName={localappdata}\Programs\WE CUT Desktop

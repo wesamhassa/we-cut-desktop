@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      draft_release:
+        description: 'Prepare a draft GitHub release from this verified build'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,5 +47,29 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: WE-CUT-Desktop-Setup-x64
-          path: build/installer/WE-CUT-Desktop-Setup-x64.exe
+          path: |
+            build/installer/WE-CUT-Desktop-Setup-x64.exe
+            build/installer/WE-CUT-Desktop-Setup-x64.exe.sha256
           if-no-files-found: error
+
+  draft-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft_release && github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WE-CUT-Desktop-Setup-x64
+          path: installer-assets
+      - name: Verify package and prepare a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)(\+[0-9]+)?[[:space:]]*\r?$/\1/p' pubspec.yaml)"
+          test -n "$version"
+          (cd installer-assets && sha256sum -c WE-CUT-Desktop-Setup-x64.exe.sha256)
+          gh release create "v$version" installer-assets/* --draft --target "$GITHUB_SHA" \
+            --title "WE CUT Desktop $version" --generate-notes

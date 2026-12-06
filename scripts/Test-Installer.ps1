@@ -3,6 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $installer = Join-Path $root 'build/installer/WE-CUT-Desktop-Setup-x64.exe'
 $installDir = Join-Path ($env:RUNNER_TEMP ?? $env:TEMP) "wecut-test-$([guid]::NewGuid())"
 $log = "$installDir.log"
+$env:WE_CUT_SMOKE_LOG = "$installDir-app.log"
 
 function Invoke-CheckedProcess($Path, $Arguments, $Timeout) {
     $process = Start-Process -FilePath $Path -ArgumentList $Arguments -WorkingDirectory (Split-Path -Parent $Path) -WindowStyle Hidden -PassThru
@@ -16,9 +17,10 @@ function Invoke-CheckedProcess($Path, $Arguments, $Timeout) {
 try {
     Invoke-CheckedProcess $installer "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installDir`" /LOG=`"$log`"" 420
     Invoke-CheckedProcess (Join-Path $installDir 'we_cut.exe') '--smoke-test' 110
-    Write-Host 'Verified startup, audio trim, waveform, subtitle export, video merge, and audio extraction.'
+    Write-Host 'Verified startup, audio/video preview loading and seeking, waveform, subtitle rendering, video merge, and audio extraction.'
 } catch {
     if (Test-Path $log) { Get-Content $log -Tail 50 }
+    if (Test-Path $env:WE_CUT_SMOKE_LOG) { Get-Content $env:WE_CUT_SMOKE_LOG }
     throw
 } finally {
     $uninstaller = Join-Path $installDir 'unins000.exe'

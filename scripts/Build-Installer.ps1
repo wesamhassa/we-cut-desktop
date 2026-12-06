@@ -29,4 +29,11 @@ if (!$iscc) {
 }
 & $iscc "/DBuildDir=$release" "/DAppVersion=$version" (Join-Path $root 'installer/we-cut-desktop.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup exited with code $LASTEXITCODE." }
-Get-FileHash (Join-Path $root 'build/installer/WE-CUT-Desktop-Setup-x64.exe')
+$installer = Join-Path $root 'build/installer/WE-CUT-Desktop-Setup-x64.exe'
+$hash = Get-FileHash $installer
+[IO.File]::WriteAllText(
+    "$installer.sha256",
+    "$($hash.Hash.ToLowerInvariant())  $(Split-Path -Leaf $installer)`n",
+    [Text.Encoding]::ASCII
+)
+$hash

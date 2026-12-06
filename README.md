@@ -10,7 +10,7 @@ Download the `WE-CUT-Desktop-Setup-x64` artifact from a successful [Windows Desk
 
 | Feature | Windows behavior |
 | --- | --- |
-| Audio and video | The existing editing panels use FFmpeg and FFprobe for trimming, audio effects, conversion, combining audio and video, Arabic overlays, subtitle rendering, and export. |
+| Audio and video | The existing editing panels use FFmpeg and FFprobe for trimming, audio effects, conversion, combining audio and video, Arabic overlays, subtitle rendering, and export. Noto Naskh Arabic and Roboto are bundled for subtitle rendering. |
 | Preview and microphone | Playback uses Windows Media Foundation and WinRT MediaPlayer. Supported preview formats depend on Windows codecs. FFmpeg can convert source media to MP4 (H.264/AAC) or WAV for preview. Windows microphone access must be enabled for recording. |
 | Import, export, and sharing | Use the file picker or drop one audio/video file onto the home screen. Choose a Windows export folder, including a folder synced by a cloud client. Sharing uses the Windows share sheet and its available targets. |
 | Transcription and assistant | Local TXT/SRT/VTT import and editing remain available. Whisper transcription needs the configured HTTPS speech server and token. The AI assistant needs the selected provider’s API key and a connection. |
@@ -29,4 +29,6 @@ flutter build windows --release
 ./scripts/Test-Installer.ps1
 ```
 
-The installer is written to `build/installer/WE-CUT-Desktop-Setup-x64.exe`. GitHub Actions runs the existing Dart checks, installs the generated EXE to a temporary folder, launches the installed application, and exercises audio trim, waveform extraction, subtitle burn-in, merging silent clips, and extracting audio. Installer artifacts are uploaded after these checks.
+The installer and its SHA-256 file are written to `build/installer/`. GitHub Actions runs the existing Dart checks, installs the generated EXE to a temporary folder, and exercises the installed app's audio and video preview loading and seeking, audio trim, waveform extraction, subtitle burn-in, merging silent clips, and extracting audio. Installer artifacts are uploaded after these checks.
+
+To prepare a release, run [Windows desktop](https://github.com/wesamhassa/we-cut-desktop/actions/workflows/windows.yml) on `main` with **Prepare a draft GitHub release from this verified build** enabled. The workflow checks the checksum again and attaches the installer and checksum file to a draft. The app's update checker sees the release after publication.

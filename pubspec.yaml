@@ -1,7 +1,7 @@
 name: we_cut
 description: تطبيق التصميم والمونتاج الإسلامي لنظام Windows
 publish_to: 'none'
-version: 3.0.0+3
+version: 3.0.1+4
 
 environment:
   sdk: '>=3.12.0 <4.0.0'
@@ -31,6 +31,10 @@ flutter:
   assets:
     - assets/fonts/Cairo-OFL.txt
     - assets/fonts/Amiri-OFL.txt
+    - assets/fonts/NotoNaskhArabic.ttf
+    - assets/fonts/NotoNaskhArabic-OFL.txt
+    - assets/fonts/Roboto.ttf
+    - assets/fonts/Roboto-OFL.txt
   fonts:
     - family: Cairo
       fonts:

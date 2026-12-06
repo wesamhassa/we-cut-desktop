@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_player/video_player.dart';
 
 import 'ffmpeg_service.dart';
 import 'media_tools.dart';
@@ -25,6 +27,16 @@ Future<void> runWindowsSmokeTest() async {
       end: duration,
     );
     outputs.add(clip);
+    final audioPlayer = AudioPlayer();
+    try {
+      final loadedDuration = await audioPlayer.setFilePath(clip.path);
+      if (loadedDuration == null || loadedDuration < duration) {
+        throw StateError('Windows audio preview did not load the trimmed file.');
+      }
+      await audioPlayer.seek(const Duration(milliseconds: 250));
+    } finally {
+      await audioPlayer.dispose();
+    }
     final peaks = await WaveformService.extract(clip.path, duration);
     if (peaks.isEmpty || !peaks.any((peak) => peak > 0)) {
       throw StateError('The waveform does not contain the test tone.');
@@ -47,6 +59,23 @@ Future<void> runWindowsSmokeTest() async {
       alignment: 2,
     );
     outputs.add(subtitled);
+    final originalFrame = await _frameChecksum(videoPath);
+    final subtitleFrame = await _frameChecksum(subtitled.path);
+    if (originalFrame == subtitleFrame) {
+      throw StateError('The subtitle did not change the video frame.');
+    }
+    final videoPlayer = VideoPlayerController.file(subtitled);
+    try {
+      await videoPlayer.initialize();
+      if (videoPlayer.value.size.width != 320 ||
+          videoPlayer.value.size.height != 240 ||
+          videoPlayer.value.duration < const Duration(milliseconds: 900)) {
+        throw StateError('Windows video preview reported unexpected media properties.');
+      }
+      await videoPlayer.seekTo(const Duration(milliseconds: 400));
+    } finally {
+      await videoPlayer.dispose();
+    }
     final merged = await FFmpegService.mergeVideos(
       inputs: [videoPath, subtitled.path],
     );
@@ -58,4 +87,16 @@ Future<void> runWindowsSmokeTest() async {
     }
     await fixtures.delete(recursive: true);
   }
+}
+
+Future<String> _frameChecksum(String path) async {
+  final frame = await MediaTools.ffmpeg([
+    '-ss', '0.4', '-i', path, '-map', '0:v:0',
+    '-frames:v', '1', '-f', 'framemd5', '-',
+  ]);
+  final lines = frame.stdout.toString().trim().split('\n');
+  if (frame.exitCode != 0 || lines.last.startsWith('#')) {
+    throw StateError('Could not decode a test video frame: ${frame.stderr}');
+  }
+  return lines.last.split(',').last.trim();
 }
