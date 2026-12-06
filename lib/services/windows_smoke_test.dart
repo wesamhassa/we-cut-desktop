@@ -10,7 +10,7 @@ import 'ffmpeg_service.dart';
 import 'media_tools.dart';
 import 'waveform_service.dart';
 
-Future<void> runWindowsSmokeTest() async {
+Future<void> runWindowsSmokeTest({required bool verifyPreview}) async {
   await SharedPreferences.getInstance();
   final fixtures = await Directory.systemTemp.createTemp('wecut smoke ');
   final outputs = <File>[];
@@ -28,16 +28,6 @@ Future<void> runWindowsSmokeTest() async {
       end: duration,
     );
     outputs.add(clip);
-    final audioPlayer = AudioPlayer();
-    try {
-      final loadedDuration = await loadAudioPreview(audioPlayer, clip.path);
-      if (loadedDuration == null || loadedDuration < const Duration(milliseconds: 500)) {
-        throw StateError('Windows audio preview did not load the trimmed file.');
-      }
-      await audioPlayer.seek(const Duration(milliseconds: 250));
-    } finally {
-      await audioPlayer.dispose();
-    }
     final peaks = await WaveformService.extract(clip.path, duration);
     if (peaks.isEmpty || !peaks.any((peak) => peak > 0)) {
       throw StateError('The waveform does not contain the test tone.');
@@ -65,18 +55,7 @@ Future<void> runWindowsSmokeTest() async {
     if (originalFrame == subtitleFrame) {
       throw StateError('The subtitle did not change the video frame.');
     }
-    final videoPlayer = VideoPlayerController.file(subtitled);
-    try {
-      await videoPlayer.initialize();
-      if (videoPlayer.value.size.width != 320 ||
-          videoPlayer.value.size.height != 240 ||
-          videoPlayer.value.duration < const Duration(milliseconds: 900)) {
-        throw StateError('Windows video preview reported unexpected media properties.');
-      }
-      await videoPlayer.seekTo(const Duration(milliseconds: 400));
-    } finally {
-      await videoPlayer.dispose();
-    }
+    if (verifyPreview) await _verifyNativePreview(clip, subtitled);
     final merged = await FFmpegService.mergeVideos(
       inputs: [videoPath, subtitled.path],
     );
@@ -87,6 +66,33 @@ Future<void> runWindowsSmokeTest() async {
       await file.delete();
     }
     await fixtures.delete(recursive: true);
+  }
+}
+
+Future<void> _verifyNativePreview(File audio, File video) async {
+  final audioPlayer = AudioPlayer();
+  try {
+    final loadedDuration = await loadAudioPreview(audioPlayer, audio.path);
+    if (loadedDuration == null ||
+        loadedDuration < const Duration(milliseconds: 500)) {
+      throw StateError('Windows audio preview did not report the audio duration.');
+    }
+    await audioPlayer.seek(const Duration(milliseconds: 250));
+  } finally {
+    await audioPlayer.dispose();
+  }
+
+  final videoPlayer = VideoPlayerController.file(video);
+  try {
+    await videoPlayer.initialize().timeout(const Duration(seconds: 15));
+    if (videoPlayer.value.size.width != 320 ||
+        videoPlayer.value.size.height != 240 ||
+        videoPlayer.value.duration < const Duration(milliseconds: 900)) {
+      throw StateError('Windows video preview reported unexpected media properties.');
+    }
+    await videoPlayer.seekTo(const Duration(milliseconds: 400));
+  } finally {
+    await videoPlayer.dispose();
   }
 }
 

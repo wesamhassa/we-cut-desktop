@@ -29,6 +29,8 @@ flutter build windows --release
 ./scripts/Test-Installer.ps1
 ```
 
-The installer and its SHA-256 file are written to `build/installer/`. GitHub Actions runs the existing Dart checks, installs the generated EXE to a temporary folder, and exercises the installed app's audio and video preview loading and seeking, audio trim, waveform extraction, subtitle burn-in, merging silent clips, and extracting audio. Installer artifacts are uploaded after these checks.
+The installer and its SHA-256 file are written to `build/installer/`. GitHub Actions runs the existing Dart checks, installs the generated EXE to a temporary folder, and exercises audio trim, waveform extraction, subtitle burn-in, merging silent clips, and extracting audio. Installer artifacts are uploaded after these checks.
+
+On a Windows desktop with media playback available, run `./scripts/Test-Installer.ps1 -VerifyNativePreview` to also test loading and seeking in the native players. Run this installer test under a test Windows account.
 
 To prepare a release, run [Windows desktop](https://github.com/wesamhassa/we-cut-desktop/actions/workflows/windows.yml) on `main` with **Prepare a draft GitHub release from this verified build** enabled. The workflow checks the checksum again and attaches the installer and checksum file to a draft. The app's update checker sees the release after publication.

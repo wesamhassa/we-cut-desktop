@@ -8,7 +8,8 @@ import 'services/windows_smoke_test.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
-  if (args.length == 1 && args.single == '--smoke-test') {
+  if (args.length == 1 &&
+      (args.single == '--smoke-test' || args.single == '--smoke-test-preview')) {
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
       _failSmokeTest(details.exception, details.stack);
@@ -16,15 +17,17 @@ void main(List<String> args) {
     PlatformDispatcher.instance.onError = (error, stack) {
       _failSmokeTest(error, stack);
     };
-    runApp(const WeCutApp(onFirstFrame: _completeSmokeTest));
+    final verifyPreview = args.single == '--smoke-test-preview';
+    runApp(WeCutApp(onFirstFrame: () => _completeSmokeTest(verifyPreview)));
     return;
   }
   runApp(const WeCutApp());
 }
 
-void _completeSmokeTest() async {
+void _completeSmokeTest(bool verifyPreview) async {
   try {
-    await runWindowsSmokeTest().timeout(const Duration(seconds: 90));
+    await runWindowsSmokeTest(verifyPreview: verifyPreview)
+        .timeout(const Duration(seconds: 90));
   } catch (error, stack) {
     _failSmokeTest(error, stack);
   }
