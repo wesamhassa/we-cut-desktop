@@ -1,0 +1,46 @@
+name: Windows desktop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+      - name: Fetch pinned Arabic fonts
+        run: ./scripts/Get-Fonts.ps1
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+      - name: Run existing Dart checks
+        run: |
+          foreach ($check in (Get-ChildItem tests/*_check.dart)) {
+            dart run $check.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Build Windows x64
+        run: flutter build windows --release --no-pub
+      - name: Compile installer
+        run: ./scripts/Build-Installer.ps1
+      - name: Install and test the packaged application
+        run: ./scripts/Test-Installer.ps1
+      - name: Upload verified installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: WE-CUT-Desktop-Setup-x64
+          path: build/installer/WE-CUT-Desktop-Setup-x64.exe
+          if-no-files-found: error

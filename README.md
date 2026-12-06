@@ -1,3 +1,32 @@
 # WE CUT Desktop
 
-Windows desktop edition of WE CUT, based on the Android project’s `main` commit `b3efb6fb7f20d53aabbaf8d49f952a2e84a6a946`.
+Windows x64 edition of WE CUT, based on [Android commit b3efb6f](https://github.com/wesamhassa/-we-cut/commit/b3efb6fb7f20d53aabbaf8d49f952a2e84a6a946). This repository has its own Windows runner, installer, update feed, and CI.
+
+## Install
+
+Download the `WE-CUT-Desktop-Setup-x64` artifact from a successful [Windows Desktop workflow run](https://github.com/wesamhassa/we-cut-desktop/actions/workflows/windows.yml). Extract the ZIP and run `WE-CUT-Desktop-Setup-x64.exe`. The unsigned, per-user installer requires Windows 10 22H2 or Windows 11 on x64. Setup downloads and verifies a pinned FFmpeg archive from [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-05-12-43), so installation requires an internet connection. Local editing works offline after setup.
+
+## Windows behavior
+
+| Feature | Windows behavior |
+| --- | --- |
+| Audio and video | The existing editing panels use FFmpeg and FFprobe for trimming, audio effects, conversion, combining audio and video, Arabic overlays, subtitle rendering, and export. |
+| Preview and microphone | Playback uses Windows Media Foundation and WinRT MediaPlayer. Supported preview formats depend on Windows codecs. FFmpeg can convert source media to MP4 (H.264/AAC) or WAV for preview. Windows microphone access must be enabled for recording. |
+| Import, export, and sharing | Use the file picker or drop one audio/video file onto the home screen. Choose a Windows export folder, including a folder synced by a cloud client. Sharing uses the Windows share sheet and its available targets. |
+| Transcription and assistant | Local TXT/SRT/VTT import and editing remain available. Whisper transcription needs the configured HTTPS speech server and token. The AI assistant needs the selected provider’s API key and a connection. |
+| Android integrations | Android Share to WE CUT and the Android cloud-provider picker are replaced by drag-and-drop and the Windows folder picker. Phone pairing and remote control were absent from the source commit. Image selection is available for publishing thumbnails. A general still-image slideshow or image timeline is outside the source feature set. |
+
+## Develop and build
+
+Install [Flutter 3.44.0 and Visual Studio with Desktop development with C++](https://docs.flutter.dev/platform-integration/windows/setup), PowerShell 7, and Inno Setup 6.7 or newer. For development, make `ffmpeg.exe` and `ffprobe.exe` available on PATH or set `WE_CUT_FFMPEG_DIR` to the directory containing them. Use an FFmpeg build with libx264, libass, libmp3lame, libopus, libvorbis, and libvpx.
+
+```powershell
+./scripts/Get-Fonts.ps1
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter build windows --release
+./scripts/Build-Installer.ps1
+./scripts/Test-Installer.ps1
+```
+
+The installer is written to `build/installer/WE-CUT-Desktop-Setup-x64.exe`. GitHub Actions runs the existing Dart checks, installs the generated EXE to a temporary folder, launches the installed application, and exercises audio trim, waveform extraction, subtitle burn-in, merging silent clips, and extracting audio. Installer artifacts are uploaded after these checks.
