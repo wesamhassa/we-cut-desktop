@@ -20,8 +20,8 @@ try {
     Invoke-CheckedProcess $installer "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installDir`" /LOG=`"$log`"" 420
     $mode = if ($VerifyNativePreview) { '--smoke-test-preview' } else { '--smoke-test' }
     Invoke-CheckedProcess (Join-Path $installDir 'we_cut.exe') $mode 110
-    Write-Host 'Verified startup, audio trim, waveform, subtitle rendering, video merge, and audio extraction.'
-    if ($VerifyNativePreview) { Write-Host 'Verified native audio/video preview loading and seeking.' }
+    Write-Host 'Verified startup, audio trim, audio preview loading and seeking, waveform, subtitle rendering, video merge, and audio extraction.'
+    if ($VerifyNativePreview) { Write-Host 'Verified native video preview loading and seeking.' }
 } catch {
     if (Test-Path $log) { Get-Content $log -Tail 50 }
     if (Test-Path $env:WE_CUT_SMOKE_LOG) { Get-Content $env:WE_CUT_SMOKE_LOG }

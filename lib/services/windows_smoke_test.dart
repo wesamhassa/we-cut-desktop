@@ -28,6 +28,7 @@ Future<void> runWindowsSmokeTest({required bool verifyPreview}) async {
       end: duration,
     );
     outputs.add(clip);
+    await _verifyAudioPreview(clip);
     final peaks = await WaveformService.extract(clip.path, duration);
     if (peaks.isEmpty || !peaks.any((peak) => peak > 0)) {
       throw StateError('The waveform does not contain the test tone.');
@@ -55,7 +56,7 @@ Future<void> runWindowsSmokeTest({required bool verifyPreview}) async {
     if (originalFrame == subtitleFrame) {
       throw StateError('The subtitle did not change the video frame.');
     }
-    if (verifyPreview) await _verifyNativePreview(clip, subtitled);
+    if (verifyPreview) await _verifyVideoPreview(subtitled);
     final merged = await FFmpegService.mergeVideos(
       inputs: [videoPath, subtitled.path],
     );
@@ -69,7 +70,7 @@ Future<void> runWindowsSmokeTest({required bool verifyPreview}) async {
   }
 }
 
-Future<void> _verifyNativePreview(File audio, File video) async {
+Future<void> _verifyAudioPreview(File audio) async {
   final audioPlayer = AudioPlayer();
   try {
     final loadedDuration = await loadAudioPreview(audioPlayer, audio.path);
@@ -81,7 +82,9 @@ Future<void> _verifyNativePreview(File audio, File video) async {
   } finally {
     await audioPlayer.dispose();
   }
+}
 
+Future<void> _verifyVideoPreview(File video) async {
   final videoPlayer = VideoPlayerController.file(video);
   try {
     await videoPlayer.initialize().timeout(const Duration(seconds: 15));

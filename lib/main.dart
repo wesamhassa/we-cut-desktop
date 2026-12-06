@@ -2,12 +2,22 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+import 'package:path/path.dart' as p;
 
 import 'screens/home_screen.dart';
 import 'services/windows_smoke_test.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
+  final bundledLibmpv = p.join(
+    p.dirname(Platform.resolvedExecutable), 'mpv', 'libmpv-2.dll',
+  );
+  JustAudioMediaKit.ensureInitialized(
+    linux: false,
+    libmpv: Platform.environment['WE_CUT_LIBMPV'] ?? bundledLibmpv,
+  );
+  JustAudioMediaKit.title = 'WE CUT Desktop';
   if (args.length == 1 &&
       (args.single == '--smoke-test' || args.single == '--smoke-test-preview')) {
     FlutterError.onError = (details) {

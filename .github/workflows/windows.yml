@@ -10,12 +10,17 @@ on:
         description: 'Prepare a draft GitHub release from this verified build'
         type: boolean
         default: false
+      verified_run_id:
+        description: 'Optional successful push run ID for the current main commit'
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   windows:
+    if: github.event_name != 'workflow_dispatch' || !inputs.draft_release || inputs.verified_run_id == ''
     runs-on: windows-2022
     timeout-minutes: 35
     steps:
@@ -53,17 +58,41 @@ jobs:
           if-no-files-found: error
 
   draft-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.draft_release && github.ref == 'refs/heads/main'
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' &&
+      inputs.draft_release && github.ref == 'refs/heads/main' &&
+      (needs.windows.result == 'success' ||
+      (needs.windows.result == 'skipped' && inputs.verified_run_id != ''))
     needs: windows
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
+      - name: Identify the verified Windows build
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_RUN_ID: ${{ inputs.verified_run_id }}
+        run: |
+          run_id="${VERIFIED_RUN_ID:-$GITHUB_RUN_ID}"
+          if [ -n "$VERIFIED_RUN_ID" ]; then
+            [[ "$run_id" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" |
+              jq -e --arg sha "$GITHUB_SHA" '
+                .head_sha == $sha and .head_branch == "main" and
+                .event == "push" and .conclusion == "success" and
+                .path == ".github/workflows/windows.yml"
+              '
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           name: WE-CUT-Desktop-Setup-x64
           path: installer-assets
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.package.outputs.run_id }}
       - name: Verify package and prepare a draft
         env:
           GH_TOKEN: ${{ github.token }}
